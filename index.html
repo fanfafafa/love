@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>心跳档案 · 情侣默契测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --pink: #ff6b9d;
+      --pink-light: #ffe4ec;
+      --dark: #1a1a2e;
+      --card: #232342;
+      --gold: #ffd700;
+      --text: #e0dff0;
+      --muted: #8885a0;
+    }
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    /* 顶部 */
+    .header {
+      text-align: center;
+      padding: 40px 20px 10px;
+    }
+    .header .heart {
+      font-size: 3rem;
+      animation: heartbeat 1.2s infinite;
+      display: inline-block;
+    }
+    @keyframes heartbeat {
+      0%,100% { transform: scale(1); }
+      15% { transform: scale(1.3); }
+      30% { transform: scale(1); }
+    }
+    .header h1 {
+      font-size: 1.6rem;
+      color: var(--pink);
+      margin: 10px 0 6px;
+      letter-spacing: 3px;
+    }
+    .header p {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* 选择模式 */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+    }
+    .mode-card {
+      background: var(--card);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .mode-card:hover, .mode-card:active {
+      border-color: var(--pink);
+      transform: scale(0.97);
+    }
+    .mode-card .icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .mode-card h3 { font-size: 1rem; color: var(--text); margin-bottom: 6px; }
+    .mode-card p { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+
+    /* 页面容器 */
+    .page { display: none; padding: 20px; width: 100%; max-width: 440px; }
+    .page.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* 卡片 */
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 22px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    /* 问题页 */
+    .question-number {
+      color: var(--pink);
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+    .question-text {
+      font-size: 1.3rem;
+      color: #fff;
+      line-height: 1.7;
+      margin-bottom: 30px;
+      min-height: 80px;
+    }
+
+    /* 选项 */
+    .options { display: flex; flex-direction: column; gap: 12px; }
+    .option {
+      background: rgba(255,107,157,0.1);
+      border: 1.5px solid rgba(255,107,157,0.3);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 1rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .option:hover, .option:active { background: rgba(255,107,157,0.25); border-color: var(--pink); }
+    .option.selected { background: var(--pink); color: #fff; border-color: var(--pink); }
+    .option.correct { background: #2ecc71; border-color: #2ecc71; color: #fff; }
+    .option.wrong { background: #e74c3c; border-color: #e74c3c; color: #fff; }
+    .option.yours { background: rgba(255,215,0,0.2); border-color: var(--gold); color: var(--gold); }
+
+    /* 进度条 */
+    .progress-wrap { margin-bottom: 20px; }
+    .progress-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--pink), #c94bb8); border-radius: 2px; transition: width 0.4s ease; }
+    .progress-text { font-size: 0.75rem; color: var(--muted); margin-top: 6px; text-align: right; }
+
+    /* 下一题按钮 */
+    .btn {
+      width: 100%;
+      background: var(--pink);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(255,107,157,0.5);
+      color: var(--pink);
+    }
+
+    /* 结果页 */
+    .result-score {
+      font-size: 5rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 30px rgba(255,215,0,0.4);
+      margin: 10px 0;
+    }
+    .result-emoji { font-size: 2.5rem; margin-bottom: 10px; }
+    .result-title { font-size: 1.2rem; color: var(--pink); margin-bottom: 8px; }
+    .result-desc { font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+
+    /* 话题卡片 */
+    .topic-card-display {
+      background: linear-gradient(135deg, #c94bb8, var(--pink));
+      border-radius: 20px;
+      padding: 36px 24px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .topic-card-display .label {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+    .topic-card-display .content {
+      font-size: 1.35rem;
+      color: #fff;
+      line-height: 1.6;
+    }
+    .topic-card-display .hint {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      margin-top: 14px;
+    }
+
+    /* 打卡 */
+    .checkin-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .checkin-item:active { transform: scale(0.98); }
+    .checkin-item.checked { border: 1.5px solid var(--pink); }
+    .checkin-item .checkin-left { display: flex; align-items: center; gap: 12px; }
+    .checkin-item .checkin-icon { font-size: 1.4rem; }
+    .checkin-item .checkin-text { font-size: 0.95rem; }
+    .checkin-item .checkin-time { font-size: 0.72rem; color: var(--muted); }
+    .checkin-item .check-circle {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 2px solid rgba(255,107,157,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .checkin-item.checked .check-circle { background: var(--pink); border-color: var(--pink); }
+
+    /* 打卡编辑 */
+    .add-checkin {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .add-checkin input {
+      flex: 1;
+      background: var(--card);
+      border: 1.5px solid rgba(255,107,157,0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .add-checkin input:focus { border-color: var(--pink); }
+    .add-checkin button {
+      background: var(--pink);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      color: #fff;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* 底部导航 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: #151528;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      padding: 8px 0 20px;
+      z-index: 100;
+    }
+    .nav-item {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-item .nav-icon { font-size: 1.4rem; display: block; }
+    .nav-item .nav-label { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+    .nav-item.active .nav-label { color: var(--pink); }
+    .nav-item.active .nav-icon { transform: scale(1.2); }
+
+    /* 传递手机提示 */
+    .pass-phone-hint {
+      background: linear-gradient(135deg, var(--pink), #c94bb8);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      animation: slideUp 0.4s ease;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .pass-phone-hint .phone-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .pass-phone-hint .hint-text { font-size: 0.9rem; color: rgba(255,255,255,0.85); }
+    .pass-phone-hint .who { font-size: 1.1rem; color: #fff; font-weight: 600; margin-bottom: 4px; }
+
+    /* 分享链接 */
+    .share-section {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .share-section h3 { font-size: 1rem; color: var(--pink); margin-bottom: 12px; }
+    .share-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+    .share-link-box {
+      background: rgba(255,107,157,0.1);
+      border: 1px dashed rgba(255,107,157,0.4);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.75rem;
+      color: var(--text);
+      word-break: break-all;
+      margin-bottom: 12px;
+      min-height: 50px;
+    }
+    .share-btn {
+      background: var(--pink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      width: 100%;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    /* 默契大考验特殊页 */
+    .versus-display {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin: 20px 0;
+    }
+    .versus-side { text-align: center; flex: 1; }
+    .versus-side .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+    .versus-side .answer { font-size: 1.1rem; color: #fff; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 10px; }
+    .versus-side .your-answer { border: 1.5px solid var(--gold); color: var(--gold); }
+    .versus-vs { font-size: 1.5rem; color: var(--pink); }
+
+    /* 生成链接页 */
+    .link-result {
+      background: rgba(255,107,157,0.12);
+      border: 1px solid rgba(255,107,157,0.3);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.75rem;
+      color: var(--text);
+      word-break: break-all;
+      margin: 16px 0;
+      line-height: 1.5;
+    }
+    .copy-btn {
+      background: var(--pink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      width: 100%;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .copy-btn:active { transform: scale(0.98); }
+
+    /* scrollable area */
+    .page-content { padding-bottom: 100px; }
+  </style>
+</head>
+<body>
+
+<!-- 首页 -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div class="heart">💗</div>
+    <h1>心跳档案</h1>
+    <p>默契 · 话题 · 仪式感</p>
+  </div>
+
+  <div class="mode-grid">
+    <div class="mode-card" onclick="startMode('pass')">
+      <div class="icon">📱</div>
+      <h3>默契大考验</h3>
+      <p>两人轮流答<br/>手机传递互动</p>
+    </div>
+    <div class="mode-card" onclick="startMode('online')">
+      <div class="icon">🔗</div>
+      <h3>远程默契</h3>
+      <p>各自作答<br/>生成链接对比</p>
+    </div>
+    <div class="mode-card" onclick="showPage('page-topics')">
+      <div class="icon">💬</div>
+      <h3>话题卡</h3>
+      <p>不知道聊什么<br/>抽一张破冰</p>
+    </div>
+    <div class="mode-card" onclick="showPage('page-checkin')">
+      <div class="icon">📝</div>
+      <h3>每日打卡</h3>
+      <p>早安 · 晚安<br/>约定 · 纪念日</p>
+    </div>
+  </div>
+</div>
+
+<!-- 默契大考验 - 开始 -->
+<div class="page" id="page-miyu-start">
+  <div class="page-content">
+    <div class="card" style="text-align:center; padding-top:40px; padding-bottom:40px;">
+      <div style="font-size:3rem; margin-bottom:16px;">🎯</div>
+      <h2 style="color:#fff; margin-bottom:10px;">默契大考验</h2>
+      <p style="color:var(--muted); font-size:0.9rem; line-height:1.6; margin-bottom:24px;">
+        8道灵魂拷问<br/>
+        两人轮流作答，看谁更懂谁
+      </p>
+      <div class="pass-phone-hint" style="margin-bottom:24px;">
+        <div class="phone-icon">📱</div>
+        <div class="hint-text">准备好传递手机了吗？</div>
+      </div>
+      <button class="btn" onclick="startQuiz('pass', 1)">开始测试 →</button>
+      <button class="btn btn-outline" onclick="showPage('page-home')" style="margin-top:10px;">返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- 默契大考验 - 答题页 -->
+<div class="page" id="page-quiz">
+  <div class="page-content">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="quiz-progress"></div></div>
+      <div class="progress-text" id="quiz-progress-text"></div>
+    </div>
+
+    <div class="pass-phone-hint" id="quiz-hint" style="display:none;"></div>
+
+    <div class="card">
+      <div class="question-number" id="quiz-number"></div>
+      <div class="question-text" id="quiz-question"></div>
+      <div class="options" id="quiz-options"></div>
+    </div>
+
+    <button class="btn" id="quiz-next-btn" disabled onclick="nextQuestion()">下一题 →</button>
+    <button class="btn btn-outline" onclick="showPage('page-home')" style="margin-top:8px;">退出</button>
+  </div>
+</div>
+
+<!-- 默契大考验 - 结果 -->
+<div class="page" id="page-result">
+  <div class="page-content">
+    <div class="card">
+      <div class="result-emoji" id="result-emoji"></div>
+      <div class="question-number">你们的默契指数</div>
+      <div class="result-score" id="result-score"></div>
+      <div class="result-title" id="result-title"></div>
+      <div class="result-desc" id="result-desc"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="color:var(--pink); margin-bottom:14px; font-size:1rem;">📋 答题记录</h3>
+      <div id="result-detail"></div>
+    </div>
+
+    <button class="btn" onclick="showPage('page-home')">再来一次 💗</button>
+    <button class="btn btn-outline" onclick="showPage('page-topics')" style="margin-top:8px;">试试话题卡 💬</button>
+  </div>
+</div>
+
+<!-- 远程默契 - 开始 -->
+<div class="page" id="page-online-start">
+  <div class="page-content">
+    <div class="card" style="text-align:center; padding-top:30px; padding-bottom:30px;">
+      <div style="font-size:3rem; margin-bottom:16px;">🔗</div>
+      <h2 style="color:#fff; margin-bottom:10px;">远程默契大考验</h2>
+      <p style="color:var(--muted); font-size:0.9rem; line-height:1.6; margin-bottom:20px;">
+        你先答，生成专属链接<br/>
+        分享给 Ta，Ta 答完自动对比
+      </p>
+
+      <div style="text-align:left; margin-bottom:20px;">
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">你的昵称（对方会看到）</div>
+        <input id="online-name" type="text" placeholder="比如：宝贝、小可爱、某人..." style="width:100%;background:var(--card);border:1.5px solid rgba(255,107,157,0.3);border-radius:12px;padding:14px;color:var(--text);font-size:0.95rem;outline:none;" />
+      </div>
+
+      <button class="btn" onclick="startOnlineQuiz()">生成我的专属链接 🔗</button>
+      <button class="btn btn-outline" onclick="showPage('page-home')" style="margin-top:10px;">返回</button>
+    </div>
+
+    <!-- 已经有链接了，显示对比入口 -->
+    <div class="card" id="online-has-link" style="display:none;">
+      <h3 style="color:var(--pink); margin-bottom:14px;">📤 分享你的链接</h3>
+      <div class="link-result" id="online-link-display"></div>
+      <button class="copy-btn" onclick="copyLink()">📋 复制链接发送</button>
+
+      <div style="height:20px;"></div>
+      <h3 style="color:var(--gold); margin-bottom:14px;">🔍 对比结果</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:14px; line-height:1.5;">
+        收到对方的链接后粘贴到这里，对比两人的答案
+      </p>
+      <input id="partner-link" type="text" placeholder="粘贴对方发来的链接..." style="width:100%;background:var(--card);border:1.5px solid rgba(255,215,0,0.3);border-radius:12px;padding:14px;color:var(--text);font-size:0.85rem;outline:none;margin-bottom:10px;" />
+      <button class="btn btn-outline" onclick="compareOnline()" style="border-color:var(--gold);color:var(--gold);">🔍 对比结果</button>
+    </div>
+  </div>
+</div>
+
+<!-- 远程结果页 -->
+<div class="page" id="page-online-result">
+  <div class="page-content">
+    <div class="card">
+      <div class="question-number">远程默契测试结果</div>
+      <div style="display:flex; justify-content:space-around; margin:16px 0;">
+        <div style="text-align:center; flex:1;">
+          <div style="font-size:1.8rem; margin-bottom:6px;" id="p1-emoji">😊</div>
+          <div style="font-size:0.8rem; color:var(--muted);" id="p1-name">你</div>
+        </div>
+        <div style="font-size:1.5rem; color:var(--pink); align-self:center;">💗</div>
+        <div style="text-align:center; flex:1;">
+          <div style="font-size:1.8rem; margin-bottom:6px;" id="p2-emoji">🤔</div>
+          <div style="font-size:0.8rem; color:var(--muted);" id="p2-name">Ta</div>
+        </div>
+      </div>
+      <div class="result-score" id="online-score"></div>
+      <div class="result-title" id="online-title"></div>
+    </div>
+    <div id="online-detail"></div>
+    <button class="btn" onclick="showPage('page-home')" style="margin-top:16px;">返回首页 💗</button>
+  </div>
+</div>
+
+<!-- 话题卡 -->
+<div class="page" id="page-topics">
+  <div class="page-content">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:0.8rem; color:var(--muted); letter-spacing:2px; margin-bottom:8px;">TOPIC CARD</div>
+      <div style="font-size:1.5rem; color:var(--pink); margin-bottom:20px;">💬 话题卡</div>
+
+      <div class="topic-card-display" id="topic-display">
+        <div class="label" id="topic-category"></div>
+        <div class="content" id="topic-content"></div>
+        <div class="hint" id="topic-hint"></div>
+      </div>
+
+      <button class="btn" onclick="nextTopic()">🔀 换一张</button>
+      <button class="btn btn-outline" onclick="showPage('page-home')" style="margin-top:8px;">返回首页</button>
+    </div>
+  </div>
+</div>
+
+<!-- 每日打卡 -->
+<div class="page" id="page-checkin">
+  <div class="page-content">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div>
+          <div style="font-size:1.1rem; color:#fff;">📝 每日打卡</div>
+          <div style="font-size:0.75rem; color:var(--muted);" id="streak-info"></div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.6rem;">🔥</div>
+          <div style="font-size:0.75rem; color:var(--gold);" id="streak-days"></div>
+        </div>
+      </div>
+
+      <div class="add-checkin">
+        <input id="checkin-input" type="text" placeholder="添加打卡任务..." onkeydown="if(event.key==='Enter')addCheckin()" />
+        <button onclick="addCheckin()">+</button>
+      </div>
+
+      <div id="checkin-list"></div>
+    </div>
+    <button class="btn btn-outline" onclick="showPage('page-home')" style="margin-top:8px;">返回首页</button>
+  </div>
+</div>
+
+<!-- 底部导航 -->
+<div class="bottom-nav" id="bottom-nav" style="display:none;">
+  <div class="nav-item active" onclick="navTo('page-home')">
+    <span class="nav-icon">🏠</span><span class="nav-label">首页</span>
+  </div>
+  <div class="nav-item" onclick="navTo('page-miyu-start')">
+    <span class="nav-icon">🎯</span><span class="nav-label">默契</span>
+  </div>
+  <div class="nav-item" onclick="navTo('page-topics')">
+    <span class="nav-icon">💬</span><span class="nav-label">话题</span>
+  </div>
+  <div class="nav-item" onclick="navTo('page-checkin')">
+    <span class="nav-icon">📝</span><span class="nav-label">打卡</span>
+  </div>
+</div>
+
+<script>
+// ==================== 数据 ====================
+const questions = [
+  { q: "Ta 最常说的口头禅是什么？", o: ["才不是呢", "我随便啊", "你饿不饿", "随便吧都行"], a: 0, hint: "生活中最真实的Ta" },
+  { q: "你们第一次见面，Ta 穿的是什么颜色的衣服？", o: ["黑色系", "白色系", "彩色/亮色", "记不清了"], a: 2, hint: "那一天Ta特意打扮了吗" },
+  { q: "Ta 最怕什么？", o: ["虫子", "被否定", "失去自由", "蜘蛛"], a: 1, hint: "每个人都有软肋" },
+  { q: "如果 Ta 现在心情不好，你通常怎么发现？", o: ["Ta 直接说", "表情变化", "语气变冷淡", "第七感"], a: 3, hint: "懂一个人是本能" },
+  { q: "Ta 对你最大的不满是什么？", o: ["回复消息太慢", "太黏人", "记性太差", "没什么不满"], a: 2, hint: "真实的关系有磨合" },
+  { q: "Ta 最希望和你一起做什么事？", o: ["一起旅行", "宅家发呆", "一起做饭", "看日出"], a: 3, hint: "心里一定有画面" },
+  { q: "如果 Ta 失忆了，你觉得你会是Ta记住的人吗？", o: ["会的！", "不一定", "不会", "Ta可能先记住别人"], a: 0, hint: "这个问题有点残忍" },
+  { q: "用一个词形容你们的关系，你会选？", o: ["心有灵犀", "互相嫌弃", "相敬如宾", "日久生情"], a: 0, hint: "最后一个问题了！" }
+];
+
+const topics = [
+  { cat: "🌙 深夜话题", text: "如果明天是世界末日，你今晚最想和我做什么？", hint: "没有标准答案，诚实地回答" },
+  { cat: "🔮 灵魂拷问", text: "如果我变老了变丑了，你还愿意牵我的手吗？", hint: "看他/她的反应就知道答案" },
+  { cat: "💭 回忆杀", text: "第一次对我心动是因为哪一瞬间？", hint: "那个瞬间一定很特别" },
+  { cat: "🎯 真心话", text: "你有没有瞒着我偷偷查过我的社交账号？", hint: "诚实有奖哦 😄" },
+  { cat: "🌏 未来想象", text: "你最想和我一起去哪个国家？为什么？", hint: "想象本身就是一种期待" },
+  { cat: "🍜 日常琐碎", text: "如果每天都要一起做一件事，你选什么？", hint: "平凡的才是最珍贵的" },
+  { cat: "💔 冒险问题", text: "如果我们吵架了，你希望我怎么哄你？", hint: "答案可能跟你想的不一样" },
+  { cat: "✨ 甜蜜暴击", text: "什么时候你觉得「就是这个人了」？", hint: "那个决定性的瞬间" },
+  { cat: "🎭 人设崩塌", text: "我做什么事情最让你觉得可爱/心动？", hint: "有时是一件很小的事" },
+  { cat: "⏰ 倒计时", text: "你最期待和我们一起的下一个节日是什么？", hint: "有所期待日子会发光" },
+  { cat: "🪞 灵魂拷问", text: "如果下辈子可以选，你还愿意遇见我吗？", hint: "这个答案可能改变今晚的走向" },
+  { cat: "🎲 随机冒险", text: "敢不敢把这个问题截图发给 Ta？", hint: "勇气也是一种浪漫" },
+  { cat: "🌅 生活理想", text: "我们老了以后想过什么样的生活？", hint: "一起描绘未来的样子" },
+  { cat: "💬 沟通测试", text: "最近一次想发火但忍住是因为什么？", hint: "爱是在细节里让步" },
+  { cat: "🌹 浪漫幻想", text: "你理想中的完美约会是什么样的？", hint: "可以很奢侈也可以很朴素" },
+];
+
+// ==================== 全局状态 ====================
+let currentQuestion = 0;
+let yourAnswers = [];
+let passTurn = 0; // 0=你答，1=对方答
+let mode = ''; // 'pass' 或 'online'
+let onlineName = '';
+let onlineKey = '';
+let onlineYourAnswers = [];
+let topicIndex = 0;
+
+// 打卡
+let checkins = JSON.parse(localStorage.getItem('love_checkins') || '[]');
+let streak = parseInt(localStorage.getItem('love_streak') || '0');
+let lastDate = localStorage.getItem('love_streak_date') || '';
+
+// ==================== 页面切换 ====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+    if (['page-home','page-topics','page-checkin'].includes(id) || id.startsWith('page-online')) {
+      document.getElementById('bottom-nav').style.display = 'flex';
+    } else {
+      document.getElementById('bottom-nav').style.display = 'none';
+    }
+  }
+}
+
+function navTo(id) {
+  if (id === 'page-miyu-start') { showPage(id); return; }
+  showPage(id);
+}
+
+// ==================== 默契大考验（传递模式） ====================
+function startMode(m) {
+  mode = m;
+  if (m === 'pass') {
+    showPage('page-miyu-start');
+  } else {
+    onlineName = localStorage.getItem('love_name') || '';
+    document.getElementById('online-name').value = onlineName;
+    // 检查是否有已有链接
+    const saved = localStorage.getItem('love_online_key');
+    if (saved) {
+      onlineKey = saved;
+      document.getElementById('online-link-display').textContent = location.origin + location.pathname + '?k=' + onlineKey;
+      document.getElementById('online-has-link').style.display = 'block';
+    }
+    showPage('page-online-start');
+  }
+}
+
+function startQuiz(m, from) {
+  mode = m;
+  currentQuestion = 0;
+  yourAnswers = [];
+  passTurn = 0;
+  document.getElementById('quiz-hint').style.display = 'block';
+  document.getElementById('quiz-hint').innerHTML = '<div class="phone-icon">🙋</div><div class="who">你先来！</div><div class="hint-text">看完题目，选好答案，不要说答案哦～</div>';
+  renderQuestion();
+  showPage('page-quiz');
+}
+
+function renderQuestion() {
+  const q = questions[currentQuestion];
+  document.getElementById('quiz-progress').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+  document.getElementById('quiz-progress-text').textContent = (currentQuestion + 1) + ' / ' + questions.length;
+  document.getElementById('quiz-number').textContent = 'Q' + (currentQuestion + 1);
+  document.getElementById('quiz-question').textContent = q.q;
+  const opts = document.getElementById('quiz-options');
+  opts.innerHTML = '';
+  q.o.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.textContent = opt;
+    div.onclick = () => selectOption(div, i);
+    opts.appendChild(div);
+  });
+  document.getElementById('quiz-next-btn').disabled = true;
+  document.getElementById('quiz-next-btn').textContent = '下一题 →';
+}
+
+function selectOption(el, i) {
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  yourAnswers.push({ q: currentQuestion, a: i });
+  document.getElementById('quiz-next-btn').disabled = false;
+
+  // 最后一题变成"看结果"
+  if (currentQuestion === questions.length - 1) {
+    document.getElementById('quiz-next-btn').textContent = '🎯 看默契结果';
+  }
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if (currentQuestion >= questions.length) {
+    showResult();
+    return;
+  }
+
+  if (currentQuestion % 2 === 0) {
+    // 该你答了
+    document.getElementById('quiz-hint').innerHTML = '<div class="phone-icon">🙋</div><div class="who">该你了！</div><div class="hint-text">看完题目，选好答案，不要说答案哦～</div>';
+  } else {
+    // 对方答
+    document.getElementById('quiz-hint').innerHTML = '<div class="phone-icon">📱</div><div class="who">轮到 Ta 了！</div><div class="hint-text">把手机递给对方，Ta 答完再拿回来～</div>';
+  }
+  renderQuestion();
+}
+
+function showResult() {
+  // 计算默契分数（奇数题是你的，偶数题是对方的，这里简化处理）
+  let score = 0;
+  let detailHtml = '';
+  for (let i = 0; i < questions.length; i++) {
+    const correct = questions[i].a;
+    const yourAns = yourAnswers[i] ? yourAnswers[i].a : -1;
+    const isCorrect = yourAns === correct;
+    if (isCorrect) score++;
+    const whoLabel = i % 2 === 0 ? '你' : 'Ta';
+    const whoClass = i % 2 === 0 ? 'your-answer' : '';
+    detailHtml += `<div style="margin-bottom:10px; padding:10px; background:rgba(255,255,255,0.04); border-radius:10px;">
+      <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">${whoLabel}的答案</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.88rem;">${questions[i].o[yourAns] || '未作答'}</span>
+        <span style="font-size:1rem;">${isCorrect ? '✅' : '❌'}</span>
+      </div>
+      <div style="font-size:0.75rem; color:var(--gold); margin-top:4px;">正确答案：${questions[i].o[correct]}</div>
+    </div>`;
+  }
+
+  const pct = Math.round(score / questions.length * 100);
+  document.getElementById('result-emoji').textContent = pct >= 80 ? '🔥' : pct >= 60 ? '💗' : pct >= 40 ? '🌱' : '🤔';
+  document.getElementById('result-score').textContent = pct + '%';
+  document.getElementById('result-title').textContent =
+    pct >= 80 ? '心有灵犀！神仙眷侣！' :
+    pct >= 60 ? '默契不错，继续加油！' :
+    pct >= 40 ? '还在磨合期，多多了解～' : '任重道远，但爱能赢！';
+  document.getElementById('result-desc').textContent =
+    pct >= 80 ? '你们对彼此的了解超出想象，这大概就是命中注定吧 💕' :
+    pct >= 60 ? '有些答案不谋而合，有些还需要慢慢发现，但已经很棒了 💗' :
+    pct >= 40 ? '感情需要时间经营，多制造共同回忆吧 🌱' : '别灰心！不同不代表不爱，只是还需要时间～';
+  document.getElementById('result-detail').innerHTML = detailHtml;
+  showPage('page-result');
+}
+
+// ==================== 远程模式 ====================
+function startOnlineQuiz() {
+  const name = document.getElementById('online-name').value.trim();
+  if (!name) { alert('先输入昵称哦～'); return; }
+  onlineName = name;
+  localStorage.setItem('love_name', name);
+
+  // 生成唯一key
+  onlineKey = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem('love_online_key', onlineKey);
+
+  // 保存自己的答案（题目顺序打乱 + 自己的选择 + 时间戳）
+  const shuffledQuestions = [...questions].map((q, i) => ({ ...q, origIndex: i }));
+  // 简单打乱
+  for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+  }
+
+  onlineYourAnswers = [];
+  currentQuestion = 0;
+
+  // 覆盖渲染函数，改为收集远程答案
+  const savedRender = renderQuestion;
+  window.renderQuestion = function() {
+    const q = shuffledQuestions[currentQuestion];
+    document.getElementById('quiz-progress').style.width = ((currentQuestion + 1) / shuffledQuestions.length * 100) + '%';
+    document.getElementById('quiz-progress-text').textContent = (currentQuestion + 1) + ' / ' + shuffledQuestions.length;
+    document.getElementById('quiz-number').textContent = 'Q' + (currentQuestion + 1);
+    document.getElementById('quiz-question').textContent = q.q;
+    const opts = document.getElementById('quiz-options');
+    opts.innerHTML = '';
+    q.o.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'option';
+      div.textContent = opt;
+      div.onclick = () => {
+        document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+        div.classList.add('selected');
+        onlineYourAnswers.push({ qIndex: q.origIndex, answer: i });
+        document.getElementById('quiz-next-btn').disabled = false;
+        if (currentQuestion === shuffledQuestions.length - 1) {
+          document.getElementById('quiz-next-btn').textContent = '🎯 完成';
+        }
+      };
+      opts.appendChild(div);
+    });
+    document.getElementById('quiz-next-btn').disabled = true;
+    document.getElementById('quiz-next-btn').textContent = '下一题 →';
+  };
+
+  const savedNext = nextQuestion;
+  window.nextQuestion = function() {
+    currentQuestion++;
+    if (currentQuestion >= shuffledQuestions.length) {
+      // 保存到localStorage，生成链接
+      const data = {
+        n: onlineName,
+        a: onlineYourAnswers,
+        t: Date.now()
+      };
+      const encoded = btoa(encodeURIComponent(JSON.stringify(data)));
+      const link = location.origin + location.pathname + '?r=' + encoded + '&k=' + onlineKey;
+
+      document.getElementById('online-link-display').textContent = link;
+      document.getElementById('online-has-link').style.display = 'block';
+      document.getElementById('quiz-hint').innerHTML = '<div style="text-align:center;padding:20px;"><div style="font-size:2.5rem;margin-bottom:10px;">🎉</div><div style="color:#fff;font-size:1.1rem;margin-bottom:8px;">你已完成！</div><div style="color:var(--muted);font-size:0.85rem;">把链接发给 Ta，一起看结果～</div></div>';
+      document.getElementById('quiz-next-btn').style.display = 'none';
+      showPage('page-online-start');
+      // 恢复
+      window.renderQuestion = savedRender;
+      window.nextQuestion = savedNext;
+      return;
+    }
+    window.renderQuestion();
+  };
+
+  document.getElementById('quiz-hint').innerHTML = '<div class="phone-icon">📝</div><div class="who">' + onlineName + ' 请答题</div><div class="hint-text">认真作答，结果会自动对比～</div>';
+  window.renderQuestion();
+  showPage('page-quiz');
+}
+
+function compareOnline() {
+  const link = document.getElementById('partner-link').value.trim();
+  if (!link) { alert('请粘贴对方发来的链接～'); return; }
+
+  // 从URL参数中提取r参数
+  try {
+    const url = new URL(link);
+    const rParam = url.searchParams.get('r');
+    if (!rParam) { alert('链接格式不对哦～'); return; }
+    const partnerData = JSON.parse(decodeURIComponent(atob(rParam)));
+
+    // 对比自己的和对方的
+    const myData = {
+      n: onlineName,
+      a: onlineYourAnswers,
+      t: Date.now()
+    };
+
+    let score = 0;
+    let total = 0;
+    let detailHtml = '';
+
+    questions.forEach((q, i) => {
+      const myAns = onlineYourAnswers.find(a => a.qIndex === i);
+      const partnerAns = partnerData.a.find(a => a.qIndex === i);
+      const isMatch = myAns && partnerAns && myAns.answer === partnerAns.answer;
+      if (myAns && partnerAns) {
+        total++;
+        if (isMatch) score++;
+      }
+      detailHtml += `<div style="margin-bottom:10px; padding:10px; background:rgba(255,255,255,0.04); border-radius:10px;">
+        <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">Q${i+1}：${q.q.slice(0,15)}...</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem;">
+          <span style="color:var(--gold);">${onlineName}：${myAns ? q.o[myAns.answer] : '-'}</span>
+          <span>${isMatch ? '✅' : '❌'}</span>
+          <span style="color:var(--pink);">${partnerData.n}：${partnerAns ? q.o[partnerAns.answer] : '-'}</span>
+        </div>
+      </div>`;
+    });
+
+    const pct = total > 0 ? Math.round(score / total * 100) : 0;
+    document.getElementById('p1-name').textContent = onlineName;
+    document.getElementById('p2-name').textContent = partnerData.n;
+    document.getElementById('p1-emoji').textContent = pct >= 70 ? '🥰' : pct >= 40 ? '😊' : '🤔';
+    document.getElementById('p2-emoji').textContent = pct >= 70 ? '🥰' : pct >= 40 ? '😊' : '🤔';
+    document.getElementById('online-score').textContent = pct + '%';
+    document.getElementById('online-title').textContent =
+      pct >= 80 ? '灵魂伴侣！心意相通！' :
+      pct >= 60 ? '默契不错，继续珍惜彼此～' :
+      pct >= 40 ? '有差异很正常，多沟通～' : '还在磨合期，耐心经营吧！';
+    document.getElementById('online-detail').innerHTML = detailHtml;
+    showPage('page-online-result');
+  } catch (e) {
+    alert('链接解析失败，请检查是否复制完整～');
+  }
+}
+
+// ==================== 话题卡 ====================
+let currentTopicIndex = 0;
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+    if (id !== 'page-quiz' && id !== 'page-miyu-start') {
+      document.getElementById('bottom-nav').style.display = 'flex';
+    } else {
+      document.getElementById('bottom-nav').style.display = 'none';
+    }
+  }
+}
+
+function nextTopic() {
+  currentTopicIndex = Math.floor(Math.random() * topics.length);
+  const t = topics[currentTopicIndex];
+  document.getElementById('topic-category').textContent = t.cat;
+  document.getElementById('topic-content').textContent = t.text;
+  document.getElementById('topic-hint').textContent = t.hint;
+}
+
+// ==================== 打卡 ====================
+function addCheckin() {
+  const input = document.getElementById('checkin-input');
+  const text = input.value.trim();
+  if (!text) return;
+  checkins.push({ text, checked: false, date: new Date().toLocaleDateString('zh-CN') });
+  input.value = '';
+  saveCheckins();
+  renderCheckins();
+}
+
+function toggleCheckin(i) {
+  checkins[i].checked = !checkins[i].checked;
+  if (checkins[i].checked) {
+    // 更新连续天数
+    const today = new Date().toLocaleDateString('zh-CN');
+    if (lastDate !== today) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (lastDate === yesterday.toLocaleDateString('zh-CN')) {
+        streak++;
+      } else if (lastDate !== today) {
+        streak = 1;
+      }
+      lastDate = today;
+      localStorage.setItem('love_streak_date', today);
+      localStorage.setItem('love_streak', streak);
+    }
+  }
+  saveCheckins();
+  renderCheckins();
+}
+
+function saveCheckins() {
+  localStorage.setItem('love_checkins', JSON.stringify(checkins));
+}
+
+function renderCheckins() {
+  document.getElementById('streak-days').textContent = streak + '天';
+  const list = document.getElementById('checkin-list');
+  if (checkins.length === 0) {
+    list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--muted); font-size:0.85rem;">还没有打卡任务<br/>添加一个开始吧 💪</div>';
+    return;
+  }
+  list.innerHTML = checkins.map((c, i) => `
+    <div class="checkin-item ${c.checked ? 'checked' : ''}" onclick="toggleCheckin(${i})">
+      <div class="checkin-left">
+        <div class="checkin-icon">${c.checked ? '✅' : '⬜'}</div>
+        <div>
+          <div class="checkin-text" style="${c.checked ? 'text-decoration:line-through;color:var(--muted)' : ''}">${c.text}</div>
+          <div class="checkin-time">${c.date}</div>
+        </div>
+      </div>
+      <div class="check-circle">${c.checked ? '✓' : ''}</div>
+    </div>
+  `).join('');
+}
+
+// ==================== 复制链接 ====================
+function copyLink() {
+  const link = document.getElementById('online-link-display').textContent;
+  navigator.clipboard.writeText(link).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✅ 已复制！快发给 Ta～';
+    setTimeout(() => { btn.textContent = '📋 复制链接发送'; }, 2500);
+  }).catch(() => {
+    prompt('复制链接：', link);
+  });
+}
+
+// ==================== URL参数处理 ====================
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const rParam = params.get('r');
+  if (rParam) {
+    // 有人打开了这个链接，是远程答题
+    try {
+      const data = JSON.parse(decodeURIComponent(atob(rParam)));
+      document.getElementById('online-name').value = '';
+      document.getElementById('quiz-hint').innerHTML = '<div class="phone-icon">📝</div><div class="who">请作答</div><div class="hint-text">认真作答，结果会自动对比～</div>';
+
+      // 用对方的题目顺序
+      const shuffledQuestions = [...questions].map((q, i) => ({ ...q, origIndex: i }));
+      for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+      }
+
+      let remoteAnswers = [];
+      currentQuestion = 0;
+
+      window.renderQuestion = function() {
+        const q = shuffledQuestions[currentQuestion];
+        document.getElementById('quiz-progress').style.width = ((currentQuestion + 1) / shuffledQuestions.length * 100) + '%';
+        document.getElementById('quiz-progress-text').textContent = (currentQuestion + 1) + ' / ' + shuffledQuestions.length;
+        document.getElementById('quiz-number').textContent = 'Q' + (currentQuestion + 1);
+        document.getElementById('quiz-question').textContent = q.q;
+        const opts = document.getElementById('quiz-options');
+        opts.innerHTML = '';
+        q.o.forEach((opt, i) => {
+          const div = document.createElement('div');
+          div.className = 'option';
+          div.textContent = opt;
+          div.onclick = () => {
+            document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+            div.classList.add('selected');
+            remoteAnswers.push({ qIndex: q.origIndex, answer: i });
+            document.getElementById('quiz-next-btn').disabled = false;
+            if (currentQuestion === shuffledQuestions.length - 1) {
+              document.getElementById('quiz-next-btn').textContent = '🎯 完成';
+            }
+          };
+          opts.appendChild(div);
+        });
+        document.getElementById('quiz-next-btn').disabled = true;
+        document.getElementById('quiz-next-btn').textContent = '下一题 →';
+      };
+
+      window.nextQuestion = function() {
+        currentQuestion++;
+        if (currentQuestion >= shuffledQuestions.length) {
+          // 对比
+          let score = 0;
+          let detailHtml = '';
+          questions.forEach((q, i) => {
+            const yourAns = data.a.find(a => a.qIndex === i);
+            const partnerAns = remoteAnswers.find(a => a.qIndex === i);
+            const isMatch = yourAns && partnerAns && yourAns.answer === partnerAns.answer;
+            if (yourAns && partnerAns && isMatch) score++;
+            detailHtml += `<div style="margin-bottom:10px; padding:10px; background:rgba(255,255,255,0.04); border-radius:10px;">
+              <div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px;">Q${i+1}：${q.q.slice(0,15)}...</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem;">
+                <span style="color:var(--gold);">${data.n || '你'}：${yourAns ? q.o[yourAns.answer] : '-'}</span>
+                <span>${isMatch ? '✅' : '❌'}</span>
+                <span style="color:var(--pink);">对方：${partnerAns ? q.o[partnerAns.answer] : '-'}</span>
+              </div>
+            </div>`;
+          });
+          const pct = Math.round(score / questions.length * 100);
+          document.getElementById('p1-name').textContent = data.n || '对方';
+          document.getElementById('p2-name').textContent = '你';
+          document.getElementById('p1-emoji').textContent = pct >= 70 ? '🥰' : pct >= 40 ? '😊' : '🤔';
+          document.getElementById('p2-emoji').textContent = pct >= 70 ? '🥰' : pct >= 40 ? '😊' : '🤔';
+          document.getElementById('online-score').textContent = pct + '%';
+          document.getElementById('online-title').textContent =
+            pct >= 80 ? '灵魂伴侣！心意相通！' :
+            pct >= 60 ? '默契不错，继续珍惜～' :
+            pct >= 40 ? '有差异很正常，多沟通～' : '还在磨合期，耐心经营！';
+          document.getElementById('online-detail').innerHTML = detailHtml;
+          document.getElementById('quiz-next-btn').style.display = 'none';
+          showPage('page-online-result');
+          return;
+        }
+        window.renderQuestion();
+      };
+
+      document.getElementById('quiz-hint').style.display = 'block';
+      window.renderQuestion();
+      showPage('page-quiz');
+    } catch(e) {
+      alert('链接已失效，请让对方重新生成～');
+    }
+  } else {
+    // 正常首页
+    renderCheckins();
+    nextTopic();
+    showPage('page-home');
+  }
+})();
+</script>
+</body>
+</html>
